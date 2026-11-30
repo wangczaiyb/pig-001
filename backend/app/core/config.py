@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     trusted_hosts: str = "localhost,127.0.0.1,testserver"
     docs_enabled: bool = True
+    demo_mode: bool = False
     serve_frontend: bool = False
     frontend_dist_dir: Path = Path(__file__).resolve().parents[3] / "frontend" / "dist"
     public_site_url: str = ""

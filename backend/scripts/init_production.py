@@ -52,10 +52,13 @@ def apply_sql(path: Path) -> int:
     if not path.exists():
         raise FileNotFoundError(f"缺少数据库初始化文件：{path}")
     count = 0
+    sql = path.read_text(encoding="utf-8")
+    if settings.demo_mode:
+        sql = sql.replace("utf8mb4_0900_ai_ci", "utf8mb4_unicode_ci")
     with connection() as db:
         try:
             with db.cursor() as cursor:
-                for statement in sql_statements(path.read_text(encoding="utf-8")):
+                for statement in sql_statements(sql):
                     cursor.execute(statement)
                     count += 1
             db.commit()

@@ -287,8 +287,9 @@ enhancer_erna__TIS001__Sscrofa11.1__20260730.bed.gz
 
 ## 10. 本机运行
 
-Render 云端部署配置已放在根目录 `render.yaml`，使用同域前端/API与独立的内网 MySQL 服务。
-部署方式、费用与管理员登录说明见 `deploy/RENDER.txt`。
+Render 默认使用根目录 `render.yaml` 的免费演示模式，网页、API 和临时数据库在同一服务中运行。
+休眠或重启会清空数据；长期保存数据的付费配置另存于 `deploy/render.persistent.yaml`。
+部署方式、限制与管理员登录说明见 `deploy/RENDER.txt`。
 
 ### 10.1 推荐环境
 

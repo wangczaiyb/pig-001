@@ -1,103 +1,19 @@
+# Free, disposable demonstration deployment. Data resets after sleep/restart.
 services:
-  - type: pserv
-    name: pig-001-mysql
-    runtime: docker
-    region: singapore
-    plan: 0.5c-512mb
-    branch: main
-    dockerfilePath: ./deploy/mysql/Dockerfile
-    dockerContext: ./deploy/mysql
-    autoDeployTrigger: commit
-    buildFilter:
-      paths:
-        - deploy/mysql/**
-        - render.yaml
-    disk:
-      name: mysql-data
-      mountPath: /var/lib/mysql
-      sizeGB: 1
-    envVars:
-      - key: MYSQL_DATABASE
-        value: pig_enhancer_db
-      - key: MYSQL_USER
-        value: perdb_app
-      - key: MYSQL_PASSWORD
-        generateValue: true
-      - key: MYSQL_ROOT_PASSWORD
-        generateValue: true
-      - key: TZ
-        value: Asia/Shanghai
-
   - type: web
     name: pig-001
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     branch: main
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./Dockerfile.demo
     dockerContext: .
     autoDeployTrigger: commit
     healthCheckPath: /health/ready
-    disk:
-      name: import-files-and-backups
-      mountPath: /app/backend/uploads
-      sizeGB: 1
     envVars:
-      - key: ENVIRONMENT
-        value: production
-      - key: SERVE_FRONTEND
-        value: "true"
-      - key: DOCS_ENABLED
-        value: "false"
-      - key: DATABASE_HOST
-        fromService:
-          type: pserv
-          name: pig-001-mysql
-          property: host
-      - key: DATABASE_PORT
-        value: "3306"
-      - key: DATABASE_NAME
-        value: pig_enhancer_db
-      - key: DATABASE_USER
-        fromService:
-          type: pserv
-          name: pig-001-mysql
-          envVarKey: MYSQL_USER
-      - key: DATABASE_PASSWORD
-        fromService:
-          type: pserv
-          name: pig-001-mysql
-          envVarKey: MYSQL_PASSWORD
-      - key: DATABASE_POOL_SIZE
-        value: "5"
-      - key: DATABASE_MAX_OVERFLOW
-        value: "5"
-      - key: SECRET_KEY
-        generateValue: true
       - key: ADMIN_USERNAME
         value: admin
       - key: ADMIN_PASSWORD
         generateValue: true
-      - key: ADMIN_REAL_NAME
-        value: System Administrator
-      - key: ACCESS_TOKEN_EXPIRE_MINUTES
-        value: "480"
-      - key: DATA_IMPORT_MAX_MB
-        value: "200"
-      - key: TRUSTED_HOSTS
-        fromService:
-          type: web
-          name: pig-001
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
-      - key: CORS_ORIGINS
-        fromService:
-          type: web
-          name: pig-001
-          envVarKey: RENDER_EXTERNAL_URL
-      - key: PUBLIC_SITE_URL
-        fromService:
-          type: web
-          name: pig-001
-          envVarKey: RENDER_EXTERNAL_URL
       - key: TZ
         value: Asia/Shanghai

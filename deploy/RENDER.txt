@@ -1,36 +1,35 @@
-Render 部署说明
+Render 免费演示部署
 
-资源布局
-  pig-001：同域部署 Vue 页面和 FastAPI，监听 0.0.0.0:$PORT。
-  pig-001-mysql：仅通过内网访问的 MySQL 8.4，不向公网开放数据库端口。
-  两个服务均位于新加坡，使用 0.5c-512mb 规格，各带 1 GB 持久存储。
-  数据库挂载 /var/lib/mysql；上传原文件与版本备份挂载 /app/backend/uploads。
+当前默认配置为 render.yaml，使用一个新加坡免费 Web Service。
+Dockerfile.demo 在同一容器中运行 Vue、FastAPI 和仅绑定回环地址的临时 MariaDB。
+该数据库通过现有 MySQL 驱动访问；演示初始化会兼容 MySQL 8 的账户表排序规则。
+前端显示演示提示，业务表中预置的是明确标注的合成示例，不代表真实科研结果。
 
-部署入口
-  https://dashboard.render.com/blueprint/new?repo=https://github.com/wangczaiyb/pig-001
-  Blueprint 配置：仓库根目录 render.yaml，分支 main。
-  首次启用前请核对 Render 展示的资源和费用。
-  按 2026-11-30 官方公开价格，计算资源每个 7 美元/月，
-  存储每 GB 0.25 美元/月，合计基础费用约 14.50 美元/月；
-  超额流量、构建或账户套餐等费用另计，最终以 Render 账单为准。
-  价格参考：https://render.com/pricing
+部署选项
+  仓库：https://github.com/wangczaiyb/pig-001
+  分支：main
+  Runtime：Docker
+  Dockerfile：./Dockerfile.demo
+  Docker context：.
+  Plan：Free
+  Region：Singapore
+  不创建独立数据库服务，不挂载持久磁盘，不产生固定计算或存储费用。
+  免费额度、流量和构建限制以 Render 当前政策为准：https://render.com/docs/free
 
-初始化与登录
-  首次启动自动等待 MySQL，并按现有脚本初始化业务表、账户表、导入模板和管理员。
-  自动初始化仅操作新建的云端数据库，不导入本机科研数据或账户。
-  后续启动继续使用原有数据库；已存在的管理员不会被重新创建或覆盖密码。
-  初始管理员用户名为 admin。
-  数据库密码、JWT 密钥和初始管理员密码均由 Render 生成，不写入 GitHub。
-  初次登录所需密码请在网站服务的 Environment 页面查看 ADMIN_PASSWORD，
-  登录后可在个人资料页更改；更改后的密码以数据库中保存的值为准。
+数据与账号
+  服务休眠、重启或重新部署后，账号修改、导入任务、上传文件和数据版本都会清空。
+  每次启动重新创建示例数据和初始管理员。
+  初始管理员用户名：admin。
+  初始密码在 Render 网站服务的 Environment 页面查看 ADMIN_PASSWORD。
+  密码由平台或部署工具随机生成，不提交到 GitHub，也不会输出到启动日志。
+  演示上传单文件限制为 10 MB。请仅使用可公开的测试数据。
+  完整的登录、权限、检索、导入审核、版本备份与回滚代码均继续使用。
+  备份文件也在临时空间中，不能用于长期保存。
 
-检查与维护
-  健康检查路径为 /health/ready，需要数据库连接成功才返回 200。
-  生产环境关闭 /docs、/redoc 与 /openapi.json。
-  前端默认使用 /api；刷新 /admin/data 等页面由服务器返回 Vue 入口。
-  生产 Dockerfile 位于仓库根目录；原有 Compose 部署方式继续保留。
-  持久磁盘服务重新部署时会短暂中断，磁盘容量可以增加但不能缩小。
-  本地运行时仍按 README 的数据库准备和“启动网站.bat”流程操作。
-  数据库磁盘快照不能代替 mysqldump 逻辑备份；已有 deploy/backup.sh
-  用于 Compose 环境，Render 环境请在数据库服务的 Shell 中执行数据库备份
-  并将备份文件保存到服务外部。
+验证与升级
+  /health/ready 检查临时数据库连接；网页和接口使用同一域名。
+  生产文档 /docs 和 /openapi.json 默认关闭。
+  此模式适合展示和功能试用，不适合保存正式科研资料。
+  如以后需要长期保存，原有方案位于 deploy/render.persistent.yaml，
+  使用根目录 Dockerfile、独立 MySQL 和持久磁盘，需要付费。
+  原有 Compose 和本机运行方式继续保留。
