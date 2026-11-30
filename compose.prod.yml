@@ -1,0 +1,131 @@
+name: ${COMPOSE_PROJECT_NAME:-perdb}
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks: [internal]
+    logging: &default-logging
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  init:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: "no"
+    environment: &backend-environment
+      TZ: ${TZ:-Asia/Shanghai}
+      ENVIRONMENT: production
+      DATABASE_HOST: db
+      DATABASE_PORT: 3306
+      DATABASE_USER: ${MYSQL_USER}
+      DATABASE_PASSWORD: ${MYSQL_PASSWORD}
+      DATABASE_NAME: ${MYSQL_DATABASE}
+      DATABASE_POOL_SIZE: 10
+      DATABASE_MAX_OVERFLOW: 20
+      SECRET_KEY: ${APP_SECRET_KEY}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-480}
+      DATA_IMPORT_MAX_MB: ${DATA_IMPORT_MAX_MB:-200}
+      BACKEND_WORKERS: ${BACKEND_WORKERS:-2}
+      CORS_ORIGINS: https://${APP_DOMAIN}
+      TRUSTED_HOSTS: ${APP_DOMAIN},localhost,127.0.0.1,backend
+      DOCS_ENABLED: "false"
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      ADMIN_REAL_NAME: ${ADMIN_REAL_NAME:-System Administrator}
+    command: ["python", "-B", "scripts/init_production.py"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+    logging: *default-logging
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment: *backend-environment
+    command:
+      - sh
+      - -c
+      - exec uvicorn main:app --host 0.0.0.0 --port 8000 --workers "$${BACKEND_WORKERS:-2}" --proxy-headers --forwarded-allow-ips="*"
+    volumes:
+      - import_files:/app/uploads/imports
+      - backup_files:/app/uploads/backups
+    tmpfs:
+      - /tmp
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [internal]
+    logging: *default-logging
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health/live"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+      - public
+    logging: *default-logging
+
+volumes:
+  mysql_data:
+  import_files:
+  backup_files:
+
+networks:
+  internal:
+    internal: true
+  public:

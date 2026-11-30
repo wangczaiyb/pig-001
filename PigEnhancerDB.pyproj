@@ -1,0 +1,84 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{48DE175C-A823-43C0-911E-4917B989CC4E}</ProjectGuid>
+    <ProjectHome>.</ProjectHome>
+    <StartupFile>vs_start.py</StartupFile>
+    <SearchPath>backend</SearchPath>
+    <WorkingDirectory>.</WorkingDirectory>
+    <OutputPath>.</OutputPath>
+    <Name>PigEnhancerDB</Name>
+    <RootNamespace>PigEnhancerDB</RootNamespace>
+    <LaunchProvider>Standard Python launcher</LaunchProvider>
+    <Environment>PYTHONDONTWRITEBYTECODE=1</Environment>
+    <InterpreterId>CondaEnv|CondaEnv|pig-enhancer-db</InterpreterId>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <DebugSymbols>false</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="vs_start.py" />
+    <Compile Include="backend\**\*.py" Exclude="backend\.venv\**;backend\vendor\**;backend\**\__pycache__\**" />
+    <Content Include="frontend\index.html" />
+    <Content Include="frontend\package.json" />
+    <Content Include="frontend\package-lock.json" />
+    <Content Include="frontend\tsconfig.json" />
+    <Content Include="frontend\tsconfig.app.json" />
+    <Content Include="frontend\tsconfig.node.json" />
+    <Content Include="frontend\vite.config.ts" />
+    <Content Include="frontend\public\**\*" />
+    <Content Include="frontend\src\**\*" />
+    <Content Include="backend\requirements.txt" />
+    <Content Include="backend\.env" />
+    <Content Include="backend\.env.example" />
+    <Content Include="backend\sql\**\*.sql" />
+    <Content Include="backend\uploads\**\*" />
+    <Content Include="README.md" />
+    <Content Include="启动网站.bat" />
+    <Content Include="关闭网站.bat" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="backend\" />
+    <Folder Include="backend\app\" />
+    <Folder Include="backend\app\api\" />
+    <Folder Include="backend\app\core\" />
+    <Folder Include="backend\app\db\" />
+    <Folder Include="backend\app\mock_data\" />
+    <Folder Include="backend\app\schemas\" />
+    <Folder Include="backend\app\services\" />
+    <Folder Include="backend\scripts\" />
+    <Folder Include="backend\sql\" />
+    <Folder Include="backend\uploads\" />
+    <Folder Include="backend\uploads\imports\" />
+    <Folder Include="frontend\" />
+    <Folder Include="frontend\public\" />
+    <Folder Include="frontend\public\mock_tracks\" />
+    <Folder Include="frontend\src\" />
+    <Folder Include="frontend\src\api\" />
+    <Folder Include="frontend\src\assets\" />
+    <Folder Include="frontend\src\components\" />
+    <Folder Include="frontend\src\components\genome\" />
+    <Folder Include="frontend\src\layouts\" />
+    <Folder Include="frontend\src\mock\" />
+    <Folder Include="frontend\src\router\" />
+    <Folder Include="frontend\src\stores\" />
+    <Folder Include="frontend\src\styles\" />
+    <Folder Include="frontend\src\types\" />
+    <Folder Include="frontend\src\views\" />
+    <Folder Include="frontend\src\views\admin\" />
+    <Folder Include="frontend\src\views\admin\data\" />
+  </ItemGroup>
+  <ItemGroup>
+    <InterpreterReference Include="CondaEnv|CondaEnv|pig-enhancer-db" />
+    <InterpreterReference Include="Global|PythonCore|3.12" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
+  <Target Name="BeforeBuild" />
+  <Target Name="AfterBuild" />
+</Project>
