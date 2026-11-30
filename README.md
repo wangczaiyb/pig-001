@@ -287,6 +287,9 @@ enhancer_erna__TIS001__Sscrofa11.1__20260730.bed.gz
 
 ## 10. 本机运行
 
+Render 云端部署配置已放在根目录 `render.yaml`，使用同域前端/API与独立的内网 MySQL 服务。
+部署方式、费用与管理员登录说明见 `deploy/RENDER.txt`。
+
 ### 10.1 推荐环境
 
 - Windows 10/11。

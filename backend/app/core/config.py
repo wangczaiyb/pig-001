@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     trusted_hosts: str = "localhost,127.0.0.1,testserver"
     docs_enabled: bool = True
+    serve_frontend: bool = False
+    frontend_dist_dir: Path = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+    public_site_url: str = ""
     admin_username: str = "admin"
     admin_password: str = "Admin@123456"
     admin_real_name: str = "System Administrator"

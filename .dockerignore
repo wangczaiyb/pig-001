@@ -1,0 +1,13 @@
+.git
+**/.idea
+**/.vs
+**/node_modules
+**/dist
+**/__pycache__
+**/.venv
+**/vendor
+**/.env
+**/.env.*
+**/*.pyc
+**/*.log
+backend/uploads

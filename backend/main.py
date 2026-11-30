@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from app.api import annotation, auth, data_management, download, enhancer, gene, genome, network, profile, users
 from app.core.config import settings
+from app.core.frontend import SinglePageApp
 from app.db.database import engine
 
 
@@ -41,6 +42,14 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if settings.serve_frontend:
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob: https:; font-src 'self' data:; "
+            "connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; "
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        )
     if request.url.path.startswith(("/api/auth", "/api/profile", "/api/users", "/api/admin")):
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -58,9 +67,10 @@ app.include_router(profile.router, prefix="/api")
 app.include_router(data_management.router, prefix="/api")
 
 
-@app.get("/")
-def root():
-    return {"name": "Pig Enhancer Regulatory Database API", "version": "1.0.0", "docs": docs_url}
+if not settings.serve_frontend:
+    @app.get("/")
+    def root():
+        return {"name": "Pig Enhancer Regulatory Database API", "version": "1.0.0", "docs": docs_url}
 
 
 @app.get("/health/live", include_in_schema=False)
@@ -85,3 +95,11 @@ def health():
 @app.get("/health/ready", include_in_schema=False)
 def health_ready():
     return database_health()
+
+
+if settings.serve_frontend:
+    app.mount(
+        "/",
+        SinglePageApp(settings.frontend_dist_dir, settings.public_site_url),
+        name="frontend",
+    )

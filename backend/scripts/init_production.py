@@ -29,6 +29,9 @@ def connection():
         database=settings.database_name,
         charset="utf8mb4",
         autocommit=False,
+        connect_timeout=5,
+        read_timeout=30,
+        write_timeout=30,
     )
 
 
