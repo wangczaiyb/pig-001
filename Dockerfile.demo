@@ -22,5 +22,8 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY --chown=perdb:perdb backend/ /app/backend/
 COPY --from=frontend-build /build/frontend/dist/ /app/frontend/dist/
 COPY deploy/demo_start.py deploy/demo_seed.sql /app/deploy/
+RUN mkdir -p uploads/imports uploads/backups \
+    && chown -R perdb:perdb uploads
+USER perdb
 EXPOSE 10000
 CMD ["python", "-B", "/app/deploy/demo_start.py"]

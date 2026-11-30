@@ -12,18 +12,15 @@ import pymysql
 
 
 def main() -> None:
-    if os.name != "posix" or os.geteuid() != 0:
+    if os.name != "posix":
         raise SystemExit("This entrypoint is only for the Linux demo container.")
     import pwd
 
     backend = Path(__file__).resolve().parents[1] / "backend"
-    mysql_user = pwd.getpwnam("mysql")
-    app_user = pwd.getpwnam("perdb")
+    runtime_user = pwd.getpwuid(os.geteuid())
     runtime = Path(tempfile.mkdtemp(prefix="pig-demo-"))
-    os.chown(runtime, mysql_user.pw_uid, mysql_user.pw_gid)
     data = runtime / "data"
     data.mkdir()
-    os.chown(data, mysql_user.pw_uid, mysql_user.pw_gid)
     socket = str(runtime / "mysql.sock")
     children: list[subprocess.Popen] = []
     stopping = False
@@ -35,9 +32,8 @@ def main() -> None:
     signal.signal(signal.SIGTERM, stop_requested)
     signal.signal(signal.SIGINT, stop_requested)
 
-    def launch(command, *, env=None, as_app=False):
-        privileges = dict(user=app_user.pw_uid, group=app_user.pw_gid, extra_groups=[]) if as_app else {}
-        process = subprocess.Popen(command, cwd=backend, env=env, **privileges)
+    def launch(command, *, env=None):
+        process = subprocess.Popen(command, cwd=backend, env=env)
         children.append(process)
         return process
 
@@ -54,13 +50,14 @@ def main() -> None:
 
     try:
         installer = launch([
-            "mariadb-install-db", "--no-defaults", f"--datadir={data}", "--user=mysql",
-            "--auth-root-authentication-method=socket", "--skip-test-db",
+            "mariadb-install-db", "--no-defaults", f"--datadir={data}", f"--user={runtime_user.pw_name}",
+            "--auth-root-authentication-method=socket", f"--auth-root-socket-user={runtime_user.pw_name}",
+            "--skip-test-db",
         ])
         wait_checked(installer)
         database = launch([
             "mariadbd", "--no-defaults", f"--datadir={data}", f"--socket={socket}",
-            f"--pid-file={runtime / 'mysql.pid'}", "--user=mysql", "--port=3306",
+            f"--pid-file={runtime / 'mysql.pid'}", f"--user={runtime_user.pw_name}", "--port=3306",
             "--bind-address=127.0.0.1", "--skip-name-resolve",
             "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci",
             "--default-time-zone=+08:00", "--performance-schema=OFF",
@@ -79,7 +76,7 @@ def main() -> None:
                 raise RuntimeError("The temporary demo database stopped during startup.")
             try:
                 root_db = pymysql.connect(
-                    unix_socket=socket, user="root", charset="utf8mb4", autocommit=True,
+                    unix_socket=socket, user=runtime_user.pw_name, charset="utf8mb4", autocommit=True,
                     connect_timeout=2, read_timeout=5, write_timeout=5,
                 )
                 break
@@ -111,9 +108,8 @@ def main() -> None:
         env["PUBLIC_SITE_URL"] = public_url
         for directory in [backend / "uploads", backend / "uploads/imports", backend / "uploads/backups"]:
             directory.mkdir(parents=True, exist_ok=True)
-            os.chown(directory, app_user.pw_uid, app_user.pw_gid)
 
-        initializer = launch([sys.executable, "-B", "scripts/init_production.py"], env=env, as_app=True)
+        initializer = launch([sys.executable, "-B", "scripts/init_production.py"], env=env)
         wait_checked(initializer)
         with pymysql.connect(
             host="127.0.0.1", user="perdb_demo", password=database_password,
@@ -129,7 +125,7 @@ def main() -> None:
             sys.executable, "-m", "uvicorn", "main:app", "--host", "0.0.0.0",
             "--port", env.get("PORT", "10000"), "--proxy-headers", "--forwarded-allow-ips", "*",
             "--timeout-graceful-shutdown", "10",
-        ], env=env, as_app=True)
+        ], env=env)
         while not stopping:
             if web.poll() is not None or database.poll() is not None:
                 raise RuntimeError("A demo service stopped unexpectedly.")

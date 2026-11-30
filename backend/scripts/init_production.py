@@ -55,6 +55,13 @@ def apply_sql(path: Path) -> int:
     sql = path.read_text(encoding="utf-8")
     if settings.demo_mode:
         sql = sql.replace("utf8mb4_0900_ai_ci", "utf8mb4_unicode_ci")
+        # MariaDB rejects stored unsigned subtraction whose result depends on
+        # NO_UNSIGNED_SUBTRACTION. Explicit signed operands make it stable.
+        for end, start in (("end_pos", "start_pos"), ("gene_end", "gene_start")):
+            sql = sql.replace(
+                f"`{end}` - `{start}`",
+                f"CAST(`{end}` AS SIGNED) - CAST(`{start}` AS SIGNED)",
+            )
     with connection() as db:
         try:
             with db.cursor() as cursor:
